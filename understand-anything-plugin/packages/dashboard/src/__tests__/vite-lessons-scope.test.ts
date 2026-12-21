@@ -26,8 +26,8 @@ function writeProjectFile(root: string, relativePath: string, contents: string):
   fs.writeFileSync(filePath, contents, "utf8");
 }
 
-async function startServer(accessToken: string): Promise<string> {
-  const middleware = createDataEndpointsMiddleware(accessToken);
+async function startServer(): Promise<string> {
+  const middleware = createDataEndpointsMiddleware();
   const server = createServer((req, res) => {
     middleware(req, res, () => {
       res.statusCode = 404;
@@ -104,8 +104,8 @@ describe("dashboard /code-lessons.json project scoping", () => {
       }),
     );
 
-    const baseUrl = await startServer("test-token");
-    const result = await requestJson(baseUrl, "/code-lessons.json?token=test-token");
+    const baseUrl = await startServer();
+    const result = await requestJson(baseUrl, "/code-lessons.json");
     expect(result.status).toBe(404);
     expect(result.body).not.toContain("ROGUE");
   });
@@ -135,8 +135,8 @@ describe("dashboard /code-lessons.json project scoping", () => {
       }),
     );
 
-    const baseUrl = await startServer("test-token");
-    const result = await requestJson(baseUrl, "/code-lessons.json?token=test-token");
+    const baseUrl = await startServer();
+    const result = await requestJson(baseUrl, "/code-lessons.json");
     expect(result.status).toBe(200);
     expect(result.body).toContain("PROJECT A LESSONS");
     expect(result.body).not.toContain("ROGUE");

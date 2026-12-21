@@ -17,7 +17,6 @@ import FileExplorer from "./components/FileExplorer";
 import WarningBanner from "./components/WarningBanner";
 import AnalysisBanner from "./components/AnalysisBanner";
 import StalenessBanner from "./components/StalenessBanner";
-import TokenGate from "./components/TokenGate";
 import CloudBar from "./components/CloudBar";
 import { CLOUD, CLOUD_TOKEN, cloudDataUrl } from "./cloud";
 import MobileLayout from "./components/MobileLayout";
@@ -102,12 +101,7 @@ function resolveInitialToken(): string | null {
 }
 
 function App() {
-  const [accessToken, setAccessToken] = useState<string | null>(resolveInitialToken);
-
-  const handleTokenValid = useCallback((token: string) => {
-    sessionStorage.setItem(SESSION_TOKEN_KEY, token);
-    setAccessToken(token);
-  }, []);
+  const [accessToken] = useState<string | null>(resolveInitialToken);
 
   // Cloud mode: the hosting server handles access control
   if (CLOUD) {
@@ -119,12 +113,8 @@ function App() {
     return <Dashboard accessToken="__demo__" />;
   }
 
-  // Show the token gate when no token is available
-  if (accessToken === null) {
-    return <TokenGate onTokenValid={handleTokenValid} />;
-  }
-
-  return <Dashboard accessToken={accessToken} />;
+  // The dev server needs no token; a ?token= from the standalone viewer still passes through.
+  return <Dashboard accessToken={accessToken ?? ""} />;
 }
 
 function Dashboard({ accessToken }: { accessToken: string }) {

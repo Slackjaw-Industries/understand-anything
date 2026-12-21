@@ -5,7 +5,6 @@ import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import path from "path";
 import fs from "fs";
-import crypto from "crypto";
 import type { IncomingMessage, ServerResponse } from "http";
 import {
   getGraphFreshnessBatch,
@@ -13,10 +12,6 @@ import {
   type GraphFreshnessResult,
 } from "../core/src/staleness";
 
-// Generate a one-time token when the server process starts.
-// This token is printed to the terminal and must be in the URL
-// to fetch knowledge-graph.json or diff-overlay.json.
-const ACCESS_TOKEN = process.env.UNDERSTAND_ACCESS_TOKEN || crypto.randomBytes(16).toString("hex");
 const MAX_SOURCE_FILE_BYTES = 1024 * 1024;
 
 // Legacy directory first — projects analyzed before the `.ua` rename keep
@@ -258,9 +253,7 @@ type DashboardDataMiddleware = (
   next: () => void,
 ) => void;
 
-export function createDashboardDataMiddleware(
-  accessToken: string,
-): DashboardDataMiddleware {
+export function createDashboardDataMiddleware(): DashboardDataMiddleware {
   return (req, res, next) => {
     const url = new URL(req.url ?? "/", "http://127.0.0.1:5173");
     if (url.pathname !== "/staleness.json") {
@@ -269,11 +262,6 @@ export function createDashboardDataMiddleware(
     }
 
     res.setHeader("Cache-Control", "no-store");
-
-    if (url.searchParams.get("token") !== accessToken) {
-      sendJson(res, 403, { error: "Forbidden: missing or invalid token" });
-      return;
-    }
 
     if (findGraphFile("publication.json")) {
       sendJson(res, 503, { error: "Analysis publication is incomplete; run /understand to recover the previous baseline" });
@@ -292,9 +280,7 @@ export function createDashboardDataMiddleware(
  * All data endpoints except /staleness.json. Exported so the test harness
  * exercises exactly what the dev server serves (review #6).
  */
-export function createDataEndpointsMiddleware(
-  accessToken: string,
-): DashboardDataMiddleware {
+export function createDataEndpointsMiddleware(): DashboardDataMiddleware {
   return (req, res, next) => {
     const url = new URL(req.url ?? "/", "http://127.0.0.1:5173");
     const pathname = url.pathname;
@@ -311,14 +297,6 @@ export function createDataEndpointsMiddleware(
       next();
       return;
     }
-
-    // FIX 3 — require the one-time token on all data endpoints.
-    // Requests without a matching ?token= get a 403.
-    if (url.searchParams.get("token") !== accessToken) {
-      sendJson(res, 403, { error: "Forbidden: missing or invalid token" });
-      return;
-    }
-
     if (findGraphFile("publication.json")) {
       sendJson(res, 503, { error: "Analysis publication is incomplete; run /understand to recover the previous baseline" });
       return;
@@ -462,7 +440,7 @@ const config: DashboardViteConfig = {
   server: {
     host: "127.0.0.1",
     port: 5173,
-    open: `/?token=${ACCESS_TOKEN}`,
+    open: true,
   },
 
   resolve: {
@@ -510,13 +488,11 @@ const config: DashboardViteConfig = {
     {
       name: "serve-knowledge-graph",
       configureServer(server) {
-        // Print the access URL once so the developer can open it.
+        // Print the dashboard URL once so the developer can open it.
         server.httpServer?.once("listening", () => {
           const address = server.httpServer?.address();
           const port = typeof address === "object" && address ? address.port : 5173;
-          console.log(
-            `\n  🔑  Dashboard URL: http://127.0.0.1:${port}${server.config.base}?token=${ACCESS_TOKEN}\n`
-          );
+          console.log(`\n  Dashboard URL: http://127.0.0.1:${port}${server.config.base}`);
         });
 
         // Data endpoints match root paths. Under a non-root `base` (e.g. behind
@@ -535,8 +511,8 @@ const config: DashboardViteConfig = {
                   next();
                 });
               };
-        server.middlewares.use(underBase(createDashboardDataMiddleware(ACCESS_TOKEN)));
-        server.middlewares.use(underBase(createDataEndpointsMiddleware(ACCESS_TOKEN)));
+        server.middlewares.use(underBase(createDashboardDataMiddleware()));
+        server.middlewares.use(underBase(createDataEndpointsMiddleware()));
       },
     },
   ],

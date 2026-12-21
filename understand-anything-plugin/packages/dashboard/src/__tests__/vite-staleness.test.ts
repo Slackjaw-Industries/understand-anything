@@ -67,9 +67,9 @@ function writeGraph(
   );
 }
 
-async function startDashboardServer(accessToken: string): Promise<string> {
-  const middleware = createDashboardDataMiddleware(accessToken);
-  const dataMiddleware = createDataEndpointsMiddleware(accessToken);
+async function startDashboardServer(): Promise<string> {
+  const middleware = createDashboardDataMiddleware();
+  const dataMiddleware = createDataEndpointsMiddleware();
   const server = createServer((req, res) => {
     middleware(req, res, () => {
       dataMiddleware(req, res, () => {
@@ -157,34 +157,23 @@ describe(
     it("blocks graph, metadata and freshness while publication is incomplete", async () => {
       writeGraph("knowledge-graph.json", baselineCommit);
       writeProjectFile(".understand-anything/publication.json", "{}");
-      const url = await startDashboardServer("test-token");
+      const url = await startDashboardServer();
       for (const endpoint of ["knowledge-graph.json", "meta.json", "staleness.json"]) {
-        const response = await requestJson(url, `/${endpoint}?token=test-token`);
+        const response = await requestJson(url, `/${endpoint}`);
         expect(response.status).toBe(503);
         expect(response.body).toEqual({ error: expect.stringContaining("publication is incomplete") });
       }
     });
 
-    it("rejects an unauthorized request before serving freshness data", async () => {
-      writeGraph("knowledge-graph.json", baselineCommit);
-      const baseUrl = await startDashboardServer("test-token");
-
-      await expect(requestJson(baseUrl, "/staleness.json")).resolves.toEqual({
-        status: 403,
-        body: { error: "Forbidden: missing or invalid token" },
-        cacheControl: "no-store",
-      });
-    });
-
     it.each([".understand-anything", ".ua"])(
-      "serves a knowledge-only report from %s to an authorized request",
+      "serves a knowledge-only report from %s ",
       async (dataDir) => {
         writeGraph("knowledge-graph.json", baselineCommit, dataDir);
-        const baseUrl = await startDashboardServer("test-token");
+        const baseUrl = await startDashboardServer();
 
         const response = await requestJson(
           baseUrl,
-          "/staleness.json?token=test-token",
+          "/staleness.json",
         );
 
         expect(response.status).toBe(200);
@@ -210,11 +199,11 @@ describe(
       const headCommit = commitAll("project change");
       writeGraph("knowledge-graph.json", headCommit);
       writeGraph("domain-graph.json", baselineCommit);
-      const baseUrl = await startDashboardServer("test-token");
+      const baseUrl = await startDashboardServer();
 
       const response = await requestJson(
         baseUrl,
-        "/staleness.json?token=test-token",
+        "/staleness.json",
       );
       expect(isDashboardFreshnessReport(response.body)).toBe(true);
       expect(response).toMatchObject({
@@ -239,10 +228,10 @@ describe(
     });
 
     it("returns 404 when the required knowledge graph is missing", async () => {
-      const baseUrl = await startDashboardServer("test-token");
+      const baseUrl = await startDashboardServer();
 
       await expect(
-        requestJson(baseUrl, "/staleness.json?token=test-token"),
+        requestJson(baseUrl, "/staleness.json"),
       ).resolves.toEqual({
         status: 404,
         body: { error: "No knowledge graph found. Run /understand first." },
@@ -256,10 +245,10 @@ describe(
         "{not-json",
         "utf8",
       );
-      const baseUrl = await startDashboardServer("test-token");
+      const baseUrl = await startDashboardServer();
 
       await expect(
-        requestJson(baseUrl, "/staleness.json?token=test-token"),
+        requestJson(baseUrl, "/staleness.json"),
       ).resolves.toEqual({
         status: 500,
         body: { error: "Failed to read graph file" },
@@ -274,10 +263,10 @@ describe(
         "{not-json",
         "utf8",
       );
-      const baseUrl = await startDashboardServer("test-token");
+      const baseUrl = await startDashboardServer();
 
       await expect(
-        requestJson(baseUrl, "/staleness.json?token=test-token"),
+        requestJson(baseUrl, "/staleness.json"),
       ).resolves.toEqual({
         status: 500,
         body: { error: "Failed to read graph file" },
