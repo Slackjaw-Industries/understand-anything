@@ -65,6 +65,8 @@ An open-source tool combining LLM intelligence + static analysis to produce inte
 ## Viewer Package
 `packages/viewer` serves a committed graph without Claude Code, via `npx <release-asset-url>`. Update it when (a) the dashboard UI changes — the tarball embeds the built `dist/` — or (b) the `vite.config.ts` dev-server middleware changes, which `bin/viewer.mjs` deliberately mirrors. On every release, repack (`pack:release` script) and re-upload the tarball to the GitHub release as `understand-anything-viewer.tgz` — exactly that name, the READMEs' `releases/latest/download/` URL depends on it.
 
+Fork note (slackjaw-industries): the dev server's data endpoints also answer under a non-root Vite `base` (`--base /cd/understand/`, used behind a path-prefix reverse proxy). `bin/viewer.mjs` does not mirror that handling; it still serves at `/` only.
+
 ## Versioning
 When pushing to remote, bump the version in **all eight** of these files (keep them in sync):
 - `understand-anything-plugin/package.json` → `"version"` field

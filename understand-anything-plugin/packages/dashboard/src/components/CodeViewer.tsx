@@ -40,7 +40,7 @@ function fetchCodeLessons(token: string): Promise<CodeLessons | null> {
   if (!lessonsPromise) {
     const url = CLOUD
       ? cloudDataUrl(CLOUD, "code-lessons.json")
-      : `/code-lessons.json?token=${encodeURIComponent(token)}`;
+      : `${import.meta.env.BASE_URL}code-lessons.json?token=${encodeURIComponent(token)}`;
     lessonsPromise = fetch(url)
       .then(async (res) => {
         if (!res.ok) return null;
@@ -64,7 +64,7 @@ function fetchCodeLessons(token: string): Promise<CodeLessons | null> {
 
 function fileContentUrl(filePath: string, token: string): string {
   const params = new URLSearchParams({ token, path: filePath });
-  return `/file-content.json?${params.toString()}`;
+  return `${import.meta.env.BASE_URL}file-content.json?${params.toString()}`;
 }
 
 function fallbackLanguage(filePath: string | undefined): string {

@@ -75,7 +75,7 @@ function dataUrl(fileName: string, token: string | null): string {
     const base = import.meta.env.BASE_URL || "/";
     return `${base.endsWith("/") ? base : `${base}/`}${fileName}`;
   }
-  const path = `/${fileName}`;
+  const path = `${import.meta.env.BASE_URL}${fileName}`;
   return token ? `${path}?token=${encodeURIComponent(token)}` : path;
 }
 
