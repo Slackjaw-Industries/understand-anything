@@ -515,12 +515,28 @@ const config: DashboardViteConfig = {
           const address = server.httpServer?.address();
           const port = typeof address === "object" && address ? address.port : 5173;
           console.log(
-            `\n  🔑  Dashboard URL: http://127.0.0.1:${port}/?token=${ACCESS_TOKEN}\n`
+            `\n  🔑  Dashboard URL: http://127.0.0.1:${port}${server.config.base}?token=${ACCESS_TOKEN}\n`
           );
         });
 
-        server.middlewares.use(createDashboardDataMiddleware(ACCESS_TOKEN));
-        server.middlewares.use(createDataEndpointsMiddleware(ACCESS_TOKEN));
+        // Data endpoints match root paths. Under a non-root `base` (e.g. behind
+        // a path-prefix reverse proxy) they answer at <base><file>: strip the
+        // base for them, and restore it when they pass the request on to Vite.
+        const base = server.config.base;
+        const underBase = (mw: DashboardDataMiddleware): DashboardDataMiddleware =>
+          base === "/"
+            ? mw
+            : (req, res, next) => {
+                const original = req.url;
+                if (!original?.startsWith(base)) return next();
+                req.url = original.slice(base.length - 1);
+                mw(req, res, () => {
+                  req.url = original;
+                  next();
+                });
+              };
+        server.middlewares.use(underBase(createDashboardDataMiddleware(ACCESS_TOKEN)));
+        server.middlewares.use(underBase(createDataEndpointsMiddleware(ACCESS_TOKEN)));
       },
     },
   ],
