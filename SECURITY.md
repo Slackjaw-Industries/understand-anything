@@ -31,8 +31,9 @@ the maintainer will reply with a private channel.
 This project is a **local-only** static-analysis tool. It runs on a
 developer's machine, reads the analyzed project, and writes the resulting
 graph to the project's data directory (`.ua/`, or the legacy `.understand-anything/` when it already exists). It does not phone home and the dashboard's
-file-content endpoint is gated behind an access token and a graph-derived
-path allowlist.
+file-content endpoint is gated behind a graph-derived path allowlist. (In this
+fork the Vite dev server has no access token; the standalone viewer,
+`bin/viewer.mjs`, still enforces its own per-start token.)
 
 Issues we care about:
 

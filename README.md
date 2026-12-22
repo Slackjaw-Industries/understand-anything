@@ -365,7 +365,7 @@ npx https://github.com/KnowifyLab/Understand-Anything/releases/latest/download/u
 
 The terminal prints a tokenized URL (`http://127.0.0.1:5173/?token=…`) and opens the full interactive dashboard in your browser. The project directory (default: current directory) must contain the committed data directory (`.ua/`, or legacy `.understand-anything/`). Everything is served read-only from local disk — no LLM calls, no data leaves your machine.
 
-Working from a clone instead? `pnpm install && pnpm --filter @understand-anything/core build`, then `GRAPH_DIR=/path/to/analyzed/project pnpm dev:dashboard` does the same via the Vite dev server.
+Working from a clone instead? `pnpm install && pnpm --filter @understand-anything/core build`, then `GRAPH_DIR=/path/to/analyzed/project pnpm dev:dashboard` serves the same dashboard via the Vite dev server. The tokenized URL and auto-open sentence above apply to the standalone viewer only: this fork's dev server prints a tokenless URL (`http://127.0.0.1:<port>/` plus the configured base), has no access-token gate, and does not open a browser (`server.open: false`).
 
 ---
 
